@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="card glow">
+    <h2 class="pixel">Generating Escape Room...</h2>
+    <p class="help">This can take a moment. We’re building your rooms from your uploaded material.</p>
+
+    <div class="card small" style="margin-top: 14px;">
+      <h3 class="pixel small">Progress</h3>
+      <ul>
+        <li>Scanning key concepts</li>
+        <li>Constructing puzzle chambers</li>
+        <li>Validating locks</li>
+        <li>Securing the exit</li>
+      </ul>
+    </div>
+
+    <div id="statusBox" class="alert" style="margin-top: 14px; display: none;"></div>
+
+    <script>
+      const runId = {{ run_id|tojson }};
+      const statusBox = document.getElementById('statusBox');
+
+      async function poll() {
+        try {
+          const res = await fetch(`/api/generation-status?run_id=${encodeURIComponent(runId)}`);
+          const data = await res.json();
+          if (data.status === 'complete') {
+            window.location.href = `/game?run_id=${encodeURIComponent(runId)}`;
+            return;
+          }
+          if (data.status === 'error') {
+            statusBox.style.display = 'block';
+            statusBox.textContent = data.error || 'Generation failed.';
+            // Provide a simple way back.
+            const btn = document.createElement('button');
+            btn.className = 'btn-anim';
+            btn.style.marginTop = '12px';
+            btn.textContent = 'Back to Processing';
+            btn.onclick = () => window.location.href = '/';
+            statusBox.appendChild(document.createElement('br'));
+            statusBox.appendChild(btn);
+            return;
+          }
+        } catch (e) {
+          // Keep polling silently.
+        }
+        setTimeout(poll, 2000);
+      }
+
+      poll();
+    </script>
+  </div>
+{% endblock %}

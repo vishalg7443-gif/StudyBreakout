@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="card">
+    <h2 class="pixel">Escape Room</h2>
+    <p class="help">Run ID: {{ run_id }}</p>
+
+    <div id="artwork-wrap" class="artwork-wrap" aria-live="polite">
+      <div id="artwork-overlay" class="artwork-overlay">
+        <div class="artwork-label">Retro Laboratory Scene</div>
+        <div id="artwork-status" class="help">Generating artwork...</div>
+      </div>
+      <img id="artwork-img" class="artwork-img" alt="Retro Laboratory scene" style="display:none;" />
+    </div>
+
+    <div id="artwork-retry-wrap" style="margin-top:10px; display:none;">
+      <button id="btn-retry-art" class="btn-anim" type="button" style="width:auto;">Retry Artwork</button>
+    </div>
+
+    <div class="help" style="margin-top:10px;">
+      Built with GitHub Copilot and Azure OpenAI in Microsoft Foundry
+      <button id="btn-how-ai" class="link" type="button" style="margin-left:10px;">How the AI Works</button>
+    </div>
+
+    <div id="how-ai-modal" class="modal" style="display:none;">
+      <div class="modal-content">
+        <h3 class="pixel small">How the AI Works</h3>
+        <ul class="help" style="margin-top:10px;">
+          <li>GitHub Codespaces was used for development</li>
+          <li>GitHub Copilot Agent mode helped build and debug the app</li>
+          <li>Azure OpenAI generates the game content</li>
+          <li>Azure OpenAI embeddings search uploaded notes by meaning</li>
+          <li>RAG grounds puzzles and hints in the notes</li>
+          <li>Python validation checks AI output</li>
+          <li>Azure image generation creates the retro artwork</li>
+        </ul>
+        <button id="btn-close-how-ai" class="btn-anim" type="button" style="width:auto; margin-top:14px;">Close</button>
+      </div>
+    </div>
+
+    {% if not game %}
+      <p>No game generated yet.</p>
+    {% else %}
+      <div class="card small" style="margin-top: 14px;">
+        <h3 class="pixel small">{{ game.game_title }}</h3>
+        <p><strong>Subject:</strong> <span id="subject">{{ game.subject }}</span></p>
+        <p id="mission">{{ game.mission_briefing }}</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="card small">
+            <h3 class="pixel small">Room Map</h3>
+            <div id="room-map" class="how-grid">
+              {% for room in game.rooms %}
+                <div class="seg" data-room-index="{{ loop.index0 }}">
+                  <span>Room {{ loop.index }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="card small" style="margin-top: 14px;">
+            <h3 class="pixel small">Progress</h3>
+            <div class="help">Timer: <span id="timer">00:00</span></div>
+            <div class="help">Score: <span id="score">1000</span></div>
+            <div class="help">Wrong attempts: <span id="wrong-attempts">0</span></div>
+            <div class="help">Hints used: <span id="hints-used">0</span></div>
+            <div class="help">Collected rewards: <span id="rewards">0</span></div>
+          </div>
+
+          <div class="card small" style="margin-top: 14px;">
+            <h3 class="pixel small">Locked Exit Door</h3>
+            <div id="exit-door" class="alert" style="display:none;">
+              ✅ Exit unlocked! You escaped.
+            </div>
+            <div id="exit-locked" class="help">Complete all rooms to unlock the door.</div>
+          </div>
+        </div>
+
+        <div class="hero-panel">
+          <div class="panel glow">
+            <div class="scanline"></div>
+            <h3 class="pixel small">Current Room</h3>
+            <div id="room-ui"></div>
+            <div id="room-actions" style="margin-top: 12px;"></div>
+            <div id="room-feedback" class="alert" style="display:none;"></div>
+            <div style="margin-top: 14px;">
+              <button class="btn-anim" id="btn-restart" style="background: linear-gradient(135deg, rgba(255,80,80,0.95), rgba(124,92,255,0.95));">Restart Game</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        window.__GAME__ = {{ game | tojson }};
+        window.__RUN_ID__ = {{ run_id | tojson }};
+      </script>
+      <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+    {% endif %}
+  </div>
+{% endblock %}

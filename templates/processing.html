@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="card glow">
+    <h2 class="pixel">Processing Complete</h2>
+    <p>{{ message or 'Your notes are ready for the escape room.' }}</p>
+
+    <div class="meta">
+      <p><strong>Filename:</strong> {{ filename or 'Pasted Notes' }}</p>
+      <p><strong>Word count:</strong> {{ word_count or 0 }}</p>
+      <p><strong>Chunk count:</strong> {{ chunk_count or 0 }}</p>
+      <p><strong>Embedding dimensions:</strong> {{ embedding_dim or 'N/A' }}</p>
+      <p class="help">Difficulty: <strong>{{ selected_difficulty or 'easy' }}</strong></p>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3 class="pixel small">Developer Search (Top 3)</h3>
+    <form class="form" action="/api/search-notes" method="post">
+      <input type="hidden" name="run_id" value="{{ run_id }}" />
+      <div class="field">
+        <label for="query">Search relevant chunks</label>
+        <input id="query" name="query" type="text" placeholder="Type a question or keyword…" />
+      </div>
+      <button class="btn-anim" type="submit">Search Notes</button>
+    </form>
+
+    {% if search_results %}
+      <div class="card small" style="margin-top: 14px;">
+        <h3 class="pixel small">Top Matches</h3>
+        <ol>
+          {% for r in search_results %}
+            <li>
+              <div><strong>Score:</strong> {{ '%.4f'|format(r.score) }}</div>
+              <div class="help">{{ r.chunk }}</div>
+            </li>
+          {% endfor %}
+        </ol>
+      </div>
+    {% endif %}
+
+    <div class="divider"></div>
+
+    <form action="{{ url_for('generate_game') }}" method="post" id="genGameForm">
+      <input type="hidden" name="run_id" value="{{ run_id }}" />
+      <button class="btn-anim" type="submit" id="continueBtn">Continue to Game</button>
+    </form>
+
+    <script>
+      // Loading state after click.
+      const form = document.getElementById('genGameForm');
+      const btn = document.getElementById('continueBtn');
+      form.addEventListener('submit', () => {
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Generating Escape Room...';
+        }
+      });
+    </script>
+  </div>
+{% endblock %}

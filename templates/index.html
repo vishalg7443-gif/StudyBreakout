@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="hero">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1 class="pixel">StudyBreakout</h1>
+        <p class="tagline">Upload your notes. Solve the puzzles. Escape the room.</p>
+
+        <div class="card glow">
+          <h2 class="pixel small">Generate My Escape Room</h2>
+
+          {% if error_message %}
+            <div class="alert" role="alert">{{ error_message }}</div>
+          {% endif %}
+
+          <form class="form" action="/process" method="post" enctype="multipart/form-data">
+            <div class="field">
+              <label for="document">Upload PDF or TXT</label>
+              <input id="document" name="document" type="file" accept=".pdf,.txt" />
+              <div class="help">Accepted: <strong>PDF</strong> and <strong>TXT</strong>.</div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="field">
+              <label for="pasted_notes">Or paste your notes</label>
+              <textarea
+                id="pasted_notes"
+                name="pasted_notes"
+                rows="7"
+                placeholder="Paste your study notes here…"
+              ></textarea>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="field">
+              <label>Difficulty</label>
+              <div class="segmented" role="group" aria-label="Difficulty">
+                <label class="seg">
+                  <input type="radio" name="difficulty" value="easy" {% if selected_difficulty == 'easy' %}checked{% endif %} />
+                  <span>Easy</span>
+                </label>
+                <label class="seg">
+                  <input type="radio" name="difficulty" value="medium" {% if selected_difficulty == 'medium' %}checked{% endif %} />
+                  <span>Medium</span>
+                </label>
+                <label class="seg">
+                  <input type="radio" name="difficulty" value="hard" {% if selected_difficulty == 'hard' %}checked{% endif %} />
+                  <span>Hard</span>
+                </label>
+              </div>
+            </div>
+
+            <button class="btn-anim" type="submit">
+              <span class="btn-glow"></span>
+              Generate My Escape Room
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <aside class="hero-panel">
+        <div class="scanline"></div>
+        <div class="panel">
+          <h3 class="pixel">Retro Laboratory</h3>
+          <ul class="steps">
+            <li><span class="dot teal"></span> Upload your material</li>
+            <li><span class="dot amber"></span> We validate inputs</li>
+            <li><span class="dot green"></span> Next: parse + ground puzzles</li>
+          </ul>
+          <div class="mini">
+            <a class="link" href="/health">System Health</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2 class="pixel">How It Works</h2>
+    <div class="how-grid">
+      <div class="card small glow">
+        <h3 class="pixel">1) Provide Notes</h3>
+        <p>Upload a PDF/TXT or paste your notes into the lab console.</p>
+      </div>
+      <div class="card small glow">
+        <h3 class="pixel">2) Build Puzzles</h3>
+        <p>Every hint will be grounded in your uploaded material (no guessing).</p>
+      </div>
+      <div class="card small glow">
+        <h3 class="pixel">3) Escape</h3>
+        <p>Progress through rooms, solve challenges, and learn as you play.</p>
+      </div>
+    </div>
+  </section>
+{% endblock %}

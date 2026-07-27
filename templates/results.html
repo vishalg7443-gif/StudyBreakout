@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="card">
+    <h2 class="pixel">Mission Complete</h2>
+    <p class="help">Run ID: {{ results.run_id }}</p>
+
+    <div class="divider"></div>
+
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="card small">
+          <h3 class="pixel small">Summary</h3>
+          <div class="help">Final score: <strong>{{ results.final_score }}</strong></div>
+          <div class="help">Total time: <strong>{{ results.total_time_s }}s</strong></div>
+          <div class="help">Wrong attempts: <strong>{{ results.total_wrong_attempts }}</strong></div>
+          <div class="help">Hints used: <strong>{{ results.total_hints_used }}</strong></div>
+          <div class="help">Rooms solved on first attempt: <strong>{{ results.rooms_solved_first_try }}</strong></div>
+          <div class="help">Accuracy: <strong>{{ results.accuracy_pct }}%</strong></div>
+          <div class="help" style="margin-top:10px;">Collected key items:</div>
+          <div class="help" id="key-items" style="margin-top:6px;">
+            {% if results.collected_key_items and results.collected_key_items|length > 0 %}
+              <ul style="margin:0; padding-left:18px;">
+                {% for item in results.collected_key_items %}
+                  <li>{{ item }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <span class="help">None</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card small" style="margin-top:14px;">
+          <h3 class="pixel small">What to Review</h3>
+          <div class="help">Use this checklist to revisit the notes that mattered most.</div>
+          <div style="margin-top:10px; display:grid; gap:10px;">
+            {% for rp in results.room_perf %}
+              <div class="card small" style="background: rgba(0,0,0,0.18); border-color: rgba(255,255,255,0.08);">
+                <div class="help"><strong>Room {{ rp.room_index + 1 }}</strong></div>
+                {% if rp.topic %}<div class="help">Topic: {{ rp.topic }}</div>{% endif %}
+                <div class="help">Wrong attempts: {{ rp.wrong_attempts }}</div>
+                <div class="help">Hint levels used: {{ rp.hint_levels_used }}</div>
+                {% if rp.explanation %}
+                  <div class="help" style="margin-top:6px;">Stored explanation:</div>
+                  <div class="help" style="white-space: pre-wrap;">{{ rp.explanation }}</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:12px; flex-wrap:wrap;">
+          <button id="btn-replay-new" class="btn-anim" type="button">Play Again With New Puzzles</button>
+          <button id="btn-replay-different" class="btn-anim" type="button" style="background: linear-gradient(135deg, rgba(80,160,255,0.95), rgba(124,92,255,0.95));">Use Different Notes</button>
+        </div>
+      </div>
+
+      <div class="hero-panel">
+        <div class="panel glow">
+          <div class="scanline"></div>
+          <h3 class="pixel small">Performance by Room</h3>
+          <div class="help">Bar height reflects wrong attempts + hint usage + first-try status.</div>
+          <div style="margin-top:12px;">
+            <canvas id="perf-chart" width="420" height="260" aria-label="Performance chart" role="img"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    (() => {
+      const results = {{ results | tojson }};
+      const ctx = document.getElementById('perf-chart');
+      const labels = results.room_perf.map(r => `Room ${r.room_index + 1}`);
+
+      // Deterministic performance score per room.
+      // Higher is worse.
+      const perf = results.room_perf.map(r => {
+        const wrong = Number(r.wrong_attempts || 0);
+        const hints = Number(r.hint_levels_used || 0);
+        const first = r.solved_first_try ? 1 : 0;
+        return wrong * 10 + hints * 25 + (first ? 0 : 40);
+      });
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Performance (higher = more difficulty)',
+            data: perf,
+            backgroundColor: 'rgba(124, 92, 255, 0.55)',
+            borderColor: 'rgba(124, 92, 255, 0.95)',
+            borderWidth: 1,
+          }]
+        },
+        options: {
+          responsive: false,
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+
+      const btnNew = document.getElementById('btn-replay-new');
+      const btnDiff = document.getElementById('btn-replay-different');
+
+      btnNew?.addEventListener('click', async () => {
+        const res = await fetch('/api/replay-new', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base_run_id: results.run_id })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Replay failed');
+          return;
+        }
+        window.location.href = '/game?run_id=' + encodeURIComponent(data.run_id);
+      });
+
+      btnDiff?.addEventListener('click', async () => {
+        const res = await fetch('/api/replay-different-notes', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(data.error || 'Reset failed');
+          return;
+        }
+        window.location.href = '/';
+      });
+    })();
+  </script>
+{% endblock %}
